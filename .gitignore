@@ -1,0 +1,11 @@
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+.idea/
+.vscode/
+node_modules/
+
+*.log
+*.zip
+KeySpace-backup*.json

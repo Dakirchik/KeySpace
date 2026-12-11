@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ru" data-theme="dark" data-wall="aurora">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KeySpace</title>
+  <link rel="icon" href="assets/keyspace-32.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="panel.js" type="module"></script>
+</head>
+<body>
+  <div class="wallpaper" aria-hidden="true"></div>
+  <div class="app">
+    <header class="topbar">
+      <button id="home" class="brand" type="button" aria-label="KeySpace — все разделы">
+        <img src="assets/keyspace-48.png" alt="" width="34" height="34">
+        <span>KeySpace</span>
+      </button>
+      <button id="current-page-note" class="secondary-button current-page-note" type="button" hidden>
+        <span class="icon" data-icon="note" aria-hidden="true"></span>
+        <span>Заметка к этой странице</span>
+      </button>
+      <div class="top-actions" role="group" aria-label="Параметры KeySpace">
+        <button id="appearance" class="icon-button" type="button" title="Оформление" aria-label="Оформление">
+          <span class="icon" data-icon="sun" aria-hidden="true"></span>
+        </button>
+        <button id="settings" class="icon-button" type="button" title="Настройки" aria-label="Настройки">
+          <span class="icon" data-icon="settings" aria-hidden="true"></span>
+        </button>
+        <button id="help" class="icon-button" type="button" title="Горячие клавиши" aria-label="Горячие клавиши">
+          <span class="icon" data-icon="help" aria-hidden="true"></span>
+        </button>
+        <button id="close" class="icon-button" type="button" title="Закрыть окно" aria-label="Закрыть окно" hidden>
+          <span class="icon" data-icon="close" aria-hidden="true"></span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="launcher" aria-label="Поиск и быстрые ссылки">
+        <h1 class="page-title">Рабочее пространство<span>.</span></h1>
+        <form id="search-form" class="searchbox glass" role="search">
+          <span class="icon search-icon" data-icon="search" aria-hidden="true"></span>
+          <input id="search" type="text" aria-label="Поиск" aria-controls="results" placeholder="Поиск по вкладкам, страницам и заметкам" autocomplete="off" spellcheck="false">
+          <button id="clear-search" class="icon-button" type="button" title="Очистить поиск" aria-label="Очистить поиск" hidden>
+            <span class="icon" data-icon="close" aria-hidden="true"></span>
+          </button>
+          <button id="search-help" class="search-key" type="button" title="Горячие клавиши поиска" aria-label="Горячие клавиши поиска" hidden></button>
+        </form>
+        <div id="quick" class="quick-links" aria-label="Быстрые ссылки"></div>
+      </section>
+
+      <div class="workspace glass">
+        <nav id="nav" class="navigation" aria-label="Разделы"></nav>
+        <section class="collection" aria-labelledby="section-title">
+          <div class="collection-header">
+            <div class="collection-title">
+              <h2 id="section-title">Все разделы</h2>
+              <span id="result-count" class="result-count" hidden></span>
+            </div>
+            <div id="section-actions" class="section-actions"></div>
+          </div>
+          <div id="results" class="results" aria-busy="true">
+            <p class="loading">Загрузка…</p>
+          </div>
+          <footer class="collection-footer">
+            <span class="key-hints" aria-label="Стрелки для выбора, Enter для открытия">
+              <kbd>↑</kbd><kbd>↓</kbd><span>Выбрать</span><kbd>↵</kbd><span>Открыть</span>
+            </span>
+            <button id="footerhelp" class="text-button" type="button">
+              Горячие клавиши<span class="icon" data-icon="external" aria-hidden="true"></span>
+            </button>
+          </footer>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="dialog" class="dialog glass" aria-labelledby="dialog-title">
+    <div class="dialog-header">
+      <div class="dialog-heading">
+        <img class="note-brand" src="assets/keyspace-48.png" width="32" height="32" alt="">
+        <h2 id="dialog-title"></h2>
+      </div>
+      <div id="dialog-tools"></div>
+      <div class="dialog-controls">
+        <div id="dialog-primary"></div>
+        <button id="dialog-close" class="icon-button" type="button" title="Закрыть" aria-label="Закрыть">
+          <span class="icon" data-icon="close" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+    <div id="dialog-content" class="dialog-content"></div>
+  </dialog>
+  <div id="toast" class="toast glass" role="status" hidden></div>
+</body>
+</html>
