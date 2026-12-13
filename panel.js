@@ -484,6 +484,33 @@ function clearSearch() {
   search.focus({ preventScroll: true });
 }
 
+function aboutDakir() {
+  const logo = node('img', undefined, 'dakir-logo');
+  logo.src = 'assets/logo-dark.svg';
+  logo.alt = 'DAKIR';
+  const links = node('div', undefined, 'dakir-links');
+  for (const [label, url] of [
+    ['GitHub', 'https://github.com/Dakirchik'],
+    ['Хабр', 'https://habr.com/ru/users/Dakirchik/'],
+    ['Код KeySpace', 'https://github.com/Dakirchik/KeySpace']
+  ]) {
+    const link = node('a', label + ' ↗');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    links.append(link);
+  }
+  showDialog('О DAKIR', [
+    logo, node('h3', 'Инженерия повседневности.'),
+    node('div', 'Алексей Фомин · @Dakirchik'),
+    node('p', 'KeySpace помогает держать вкладки, заметки и быстрые ссылки под рукой.'),
+    links
+  ], 'dakir');
+}
+for (const badge of document.querySelectorAll('.dakir-badge')) {
+  badge.addEventListener('click', aboutDakir);
+}
+
 function showDialog(title, body, kind = '') {
   $('dialog-title').textContent = title;
   $('dialog-tools').replaceChildren();
