@@ -1,0 +1,36 @@
+name: Publish release
+on:
+  push:
+    tags: ['v1.4.0']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build and verify
+        shell: pwsh
+        run: |
+          Get-ChildItem *.js | ForEach-Object {
+            node --check $_.FullName
+            if ($LASTEXITCODE) { throw "Invalid JavaScript" }
+          }
+          git archive --format=zip --output=KeySpace-1.4.0.zip HEAD -- assets background.js manifest.json markdown.js note-files.js panel.html panel.js style.css README.txt LICENSE NOTICE.txt
+          if ($LASTEXITCODE) { throw "Packaging failed" }
+          Get-FileHash KeySpace-1.4.0.zip -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content SHA256SUMS.txt -Encoding utf8
+      - name: Publish tagged files
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.4.0" --verify-tag --title "KeySpace 1.4.0 — темы и оформление новой вкладки" --notes-file RELEASE.md KeySpace-1.4.0.zip SHA256SUMS.txt
