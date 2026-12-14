@@ -16,7 +16,7 @@ KeySpace — расширение Chrome для поиска по открыты
 
 ## Установка
 
-1. Распакуйте `KeySpace-1.5.0.zip` или скачайте исходники репозитория.
+1. Распакуйте `KeySpace-1.5.1.zip` или скачайте исходники репозитория.
 2. Откройте `chrome://extensions` и включите **Режим разработчика**.
 3. Нажмите **Загрузить распакованное расширение** и выберите папку, в которой лежит `manifest.json`.
 4. Откройте новую вкладку или нажмите значок KeySpace на панели Chrome.
@@ -80,4 +80,4 @@ KeySpace — расширение Chrome для поиска по открыты
 
 **DAKIR — Инженерия повседневности.**
 
-Built by DAKIR · [GitHub](https://github.com/Dakirchik) · [Хабр](https://habr.com/ru/users/Dakirchik/)
+Built by [DAKIR](https://dakir.tech/) · [Telegram](https://t.me/dakirtech)

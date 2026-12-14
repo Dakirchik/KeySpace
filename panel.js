@@ -493,8 +493,8 @@ function aboutDakir() {
   logo.alt = 'DAKIR';
   const links = node('div', undefined, 'dakir-links');
   for (const [label, url] of [
-    ['GitHub', 'https://github.com/Dakirchik'],
-    ['Хабр', 'https://habr.com/ru/users/Dakirchik/'],
+    ['Сайт', 'https://dakir.tech/'],
+    ['Telegram', 'https://t.me/dakirtech'],
     ['Код KeySpace', 'https://github.com/Dakirchik/KeySpace']
   ]) {
     const link = node('a', label + ' ↗');

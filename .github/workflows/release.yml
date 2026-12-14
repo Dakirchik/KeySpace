@@ -1,10 +1,10 @@
 name: Publish release
 on:
   push:
-    tags: ['v1.5.0']
+    tags: ['v1.5.1']
 
 concurrency:
-  group: release-v1.5.0
+  group: release-v1.5.1
   cancel-in-progress: false
 
 permissions:
@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: refs/tags/v1.5.0
+          ref: refs/tags/v1.5.1
       - name: Verify release commit
         shell: pwsh
         run: |
@@ -34,7 +34,7 @@ jobs:
             node --check $_.FullName
             if ($LASTEXITCODE) { throw "Invalid JavaScript" }
           }
-          git archive --format=zip --output=KeySpace-1.5.0.zip HEAD -- assets background.js manifest.json markdown.js note-files.js panel.html panel.js style.css README.txt README.md LICENSE NOTICE.txt
+          git archive --format=zip --output=KeySpace-1.5.1.zip HEAD -- assets background.js manifest.json markdown.js note-files.js panel.html panel.js style.css README.txt README.md LICENSE NOTICE.txt
           if ($LASTEXITCODE) { throw "Packaging failed" }
       - name: Publish missing files
         shell: pwsh
@@ -42,14 +42,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = 'v1.5.0'
-          $files = @('KeySpace-1.5.0.zip')
+          $tag = 'v1.5.1'
+          $files = @('KeySpace-1.5.1.zip')
           $endpoint = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/tags/$tag"
           $headers = @{ Authorization = "Bearer $env:GH_TOKEN" }
           $response = Invoke-WebRequest -Uri $endpoint -Headers $headers -SkipHttpErrorCheck
           if ($response.StatusCode -eq 404 -and $env:GITHUB_REF -eq "refs/tags/$tag") {
             Get-FileHash -Path $files -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content SHA256SUMS.txt -Encoding utf8
-            gh release create "v1.5.0" --verify-tag --title "KeySpace 1.5.0 — Alt+N и управление расширением" --notes-file RELEASE.md KeySpace-1.5.0.zip SHA256SUMS.txt
+            gh release create "v1.5.1" --verify-tag --title "KeySpace 1.5.1 — Сайт и Telegram DAKIR" --notes-file RELEASE.md KeySpace-1.5.1.zip SHA256SUMS.txt
             if ($LASTEXITCODE) { throw 'Release creation failed' }
             return
           }
