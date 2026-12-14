@@ -5,6 +5,7 @@ const $ = id => document.getElementById(id);
 const defaults = {
   pins: [],
   notes: [],
+  shortcutLayout: 'scroll',
   shortcuts: [
     { title: 'Яндекс Почта', url: 'https://mail.yandex.ru/', icon: '✉️' },
     { title: 'Яндекс', url: 'https://ya.ru/', icon: 'Я' },
@@ -206,6 +207,7 @@ function webSearch(query = search.value.trim()) {
 
 function renderQuick() {
   const links = $('quick');
+  links.classList.toggle('wrap', data.shortcutLayout === 'wrap');
   links.replaceChildren();
   for (const item of data.shortcuts) {
     const link = button(item.title, () => openSite(item), { type: 'quick-link' });
@@ -336,6 +338,10 @@ function noteItem(note) {
 }
 
 function sessionItem(session) {
+  const edit = button('Изменить', () => openSession(session, position), { type: 'session-edit', icon: 'note' });
+  edit.title = 'Редактировать сессию';
+  edit.setAttribute('aria-label', edit.title);
+  const position = data.sessions.indexOf(session);
   return {
     key: 'session-' + JSON.stringify(session),
     title: session.title,
@@ -345,9 +351,9 @@ function sessionItem(session) {
       await chrome.windows.create({ url: session.urls.length ? session.urls : ['about:blank'] });
       if (view === 'popup') window.close();
     },
-    controls: [button('Удалить сессию', () => confirmAction('Удалить сессию?', session.title, () =>
+    controls: [edit, button('Удалить сессию', () => confirmAction('Удалить сессию?', session.title, () =>
       updateData('sessions', items => {
-        const index = items.findIndex(item => item.title === session.title && JSON.stringify(item.urls) === JSON.stringify(session.urls));
+        const index = JSON.stringify(items[position]) === JSON.stringify(session) ? position : -1;
         return index === -1 ? items : items.filter((_, position) => position !== index);
       })), { type: 'icon-button danger', icon: 'trash', iconOnly: true })],
   };
@@ -515,6 +521,7 @@ for (const badge of document.querySelectorAll('.dakir-badge')) {
 }
 
 function showDialog(title, body, kind = '') {
+  dialog.querySelector('.dialog-heading > button')?.remove();
   $('dialog-title').textContent = title;
   $('dialog-tools').replaceChildren();
   $('dialog-primary').replaceChildren();
@@ -548,27 +555,127 @@ function download(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(link.href), 5000);
 }
 
-function openSession() {
-  const form = node('form', undefined, 'dialog-section');
+async function openSession(session = null, index = -1) {
+  if (!session) tabs = await queryTabs();
+
+  const form = node('form', undefined, 'dialog-section session-form');
   const name = node('input');
   name.required = true;
   name.placeholder = 'Например, Работа';
+  name.value = session?.title || '';
+  const count = node('strong');
+  const feedback = node('p', '', 'feedback');
+  feedback.setAttribute('role', 'status');
+  const list = node('div', undefined, 'session-list');
+  const draft = (session?.urls || []).map(url => ({ url, included: true }));
   const save = button('Сохранить', () => {}, { type: 'accent-button' });
   save.type = 'submit';
-  form.append(field('Название сессии', name), actions(button('Отмена', () => dialog.close()), save));
-  form.addEventListener('submit', event => {
+
+  function refresh() {
+    const n = draft.filter(row => row.included).length;
+    count.textContent = 'Выбрано ' + n + ' из ' + draft.length;
+    save.disabled = n === 0;
+    feedback.textContent = '';
+  }
+  function draw(focusIndex) {
+    list.replaceChildren();
+    draft.forEach((entry, i) => {
+      const row = node('div', undefined, 'session-tab');
+      const check = node('input');
+      check.type = 'checkbox';
+      check.checked = entry.included;
+      check.setAttribute('aria-label', 'Включить вкладку ' + (i + 1));
+      check.onchange = () => { entry.included = check.checked; refresh(); };
+      const address = node('input');
+      address.type = 'text';
+      address.inputMode = 'url';
+      address.value = entry.url;
+      address.placeholder = 'https://…';
+      const label = field(tabs.find(t => t.url === entry.url)?.title || 'Вкладка ' + (i + 1), address);
+      label.firstChild.title = label.firstChild.textContent;
+      address.oninput = () => {
+        entry.url = address.value;
+        check.checked = entry.included = true;
+        label.firstChild.textContent = label.firstChild.title = 'Вкладка ' + (i + 1);
+        refresh();
+      };
+      const controls = node('div', undefined, 'shortcut-actions');
+      for (const [step, title, icon] of [[-1, 'Поднять', 'up'], [1, 'Опустить', 'down']]) {
+        const to = i + step;
+        const move = button(title, () => {
+          [draft[to], draft[i]] = [draft[i], draft[to]];
+          draw(to);
+        }, { icon, type: 'icon-button', iconOnly: true });
+        move.disabled = to < 0 || to >= draft.length;
+        controls.append(move);
+      }
+      controls.append(button('Убрать из сессии', () => {
+        draft.splice(i, 1);
+        draw(Math.min(i, draft.length - 1));
+      }, { icon: 'trash', type: 'icon-button danger', iconOnly: true }));
+      row.append(check, label, controls);
+      list.append(row);
+    });
+    refresh();
+    if (focusIndex >= 0) list.children[focusIndex]?.querySelector('.field input').focus();
+  }
+  function includeAll(value) {
+    for (const row of draft) row.included = value;
+    draw();
+  }
+  function appendTabs(open) {
+    const known = new Set(draft.map(row => row.url.trim()));
+    for (const tab of open) {
+      if (!safeWebURL(tab.url) || known.has(tab.url)) continue;
+      known.add(tab.url);
+      draft.push({ url: tab.url, included: true });
+    }
+    draw();
+  }
+  const tools = actions(
+    button('Выбрать все', () => includeAll(true)),
+    button('Снять выбор', () => includeAll(false)),
+    button('Добавить адрес', () => {
+      draft.push({ url: '', included: true });
+      draw(draft.length - 1);
+    }, { icon: 'plus' }),
+  );
+  if (session) tools.append(button('Добавить открытые', async () => appendTabs(await queryTabs()), { icon: 'tabs' }));
+  form.append(field('Название сессии', name), node('p', 'Сохранятся только отмеченные адреса. Открытые вкладки останутся на месте.', 'muted'),
+    tools, list, feedback, actions(count, button('Отмена', () => dialog.close()), save));
+  form.onsubmit = async event => {
     event.preventDefault();
     const title = name.value.trim();
     if (!title) return name.focus();
-    attempt(async () => {
-      const openTabs = await queryTabs();
-      const urls = [...new Set(openTabs.map(tab => tab.url).filter(safeWebURL))];
-      if (!urls.length) return notify('Откройте хотя бы один сайт, чтобы сохранить сессию.');
-      await updateData('sessions', sessions => [...sessions, { title, urls }]);
-      dialog.close();
-    });
-  });
-  showDialog('Сохранить сессию', [form]);
+    const urls = [];
+    for (const [i, row] of draft.entries()) {
+      if (!row.included) continue;
+      const url = row.url.trim();
+      if (!safeWebURL(url) || urls.includes(url)) {
+        feedback.textContent = !safeWebURL(url) ? 'Укажите адрес с https:// или http://.' : 'Этот адрес уже выбран.';
+        list.children[i].querySelector('.field input').focus();
+        return;
+      }
+      urls.push(url);
+    }
+    if (!urls.length || save.disabled) return;
+    save.disabled = true;
+    try {
+      await updateData('sessions', sessions => {
+        if (!session) return [...sessions, { title, urls }];
+        if (JSON.stringify(sessions[index]) !== JSON.stringify(session)) throw Error('stale');
+        return sessions.map((item, i) => i === index ? { ...item, title, urls } : item);
+      });
+      if (form.isConnected) dialog.close();
+      notify('Сессия сохранена');
+    } catch (error) {
+      feedback.textContent = error.message === 'stale' ? 'Сессия изменилась в другом окне. Откройте её заново.' : 'Не удалось сохранить сессию.';
+      save.disabled = false;
+    }
+  };
+  if (session) draw();
+  else appendTabs(tabs);
+  showDialog(session ? 'Редактировать сессию' : 'Сохранить сессию', [form], 'session');
   name.focus();
 }
 
@@ -835,31 +942,53 @@ function packageSettings() {
   return settingsSection('KeySpace ' + version, status, link, actions(check, remove));
 }
 
-function openSettings(focusShortcuts = false) {
-  const engine = selectField([['yandex', 'Яндекс'], ['google', 'Google']], data.engine);
-  engine.addEventListener('change', () => attempt(() => updateData('engine', () => engine.value)));
-  const shortcutSection = buildShortcuts();
-  const folder = data.markdownFolder?.name || DEFAULT_FOLDER;
-  showDialog('Настройки', [
-    settingsSection('Поиск в интернете', field('Поисковая система', engine)),
-    settingsSection('Заметки', node('p', folder, 'muted'),
-      actions(button('Изменить папку Markdown', () => openFolderSetup(() => openSettings()), { icon: 'folder' }))),
-    shortcutSection,
-    packageSettings(),
-    settingsSection('Резервная копия', actions(
-      button('Экспорт', exportData, { icon: 'download' }),
-      button('Импорт', importData, { icon: 'upload' }),
-    )),
-  ]);
-  if (focusShortcuts) shortcutSection.querySelector('input, button').focus();
+function settingsPage(title, sections) {
+  showDialog(title, sections, 'preferences');
+  const back = button('К настройкам', () => openSettings(), { icon: 'back', type: 'icon-button', iconOnly: true });
+  dialog.querySelector('.dialog-heading').prepend(back);
+  back.focus();
 }
 
+function openSettings(focusShortcuts = false) {
+  if (focusShortcuts) return settingsPage('Быстрые ссылки', [buildShortcuts()]);
+  function section(label, hint, icon, action) {
+    const entry = button(label, action, { type: 'settings-entry', icon });
+    entry.lastChild.append(node('small', hint));
+    entry.append(glyph('enter'));
+    return entry;
+  }
+  showDialog('Настройки', [
+    section('Быстрые ссылки', data.shortcutLayout === 'wrap' ? 'Перенос по строкам' : 'Прокрутка в одну строку',
+      'bookmark', () => openSettings(true)),
+    section('Поиск и заметки', 'Поисковая система и папка Markdown', 'search', () => {
+      const engine = selectField([['yandex', 'Яндекс'], ['google', 'Google']], data.engine);
+      engine.addEventListener('change', () => attempt(() => updateData('engine', () => engine.value)));
+      settingsPage('Поиск и заметки', [
+        settingsSection('Поиск в интернете', field('Поисковая система', engine)),
+        settingsSection('Заметки', node('p', data.markdownFolder?.name || DEFAULT_FOLDER, 'muted'),
+          actions(button('Изменить папку Markdown', () => openFolderSetup(() => openSettings()), { icon: 'folder' }))),
+      ]);
+    }),
+    section('Резервная копия', 'Экспорт и импорт данных', 'download', () =>
+      settingsPage('Резервная копия', [settingsSection('Данные KeySpace', actions(
+        button('Экспорт', exportData, { icon: 'download' }), button('Импорт', importData, { icon: 'upload' })))])),
+    section('Обновление и удаление', 'KeySpace ' + chrome.runtime.getManifest().version, 'settings', () =>
+      settingsPage('Обновление и удаление', [packageSettings()])),
+  ], 'settings');
+  content.firstChild.focus();
+}
+
+
 function buildShortcuts() {
+  const layout = selectField([['scroll', 'В одну строку с прокруткой'], ['wrap', 'Переносить на новую строку']], data.shortcutLayout);
   const draft = data.shortcuts.map(item => ({ ...item }));
   const list = node('div', undefined, 'shortcut-list');
   const feedback = node('p', '', 'feedback');
   feedback.setAttribute('role', 'status');
+  list.addEventListener('input', () => { feedback.textContent = ''; });
+  layout.addEventListener('change', () => { feedback.textContent = ''; });
   function draw(focusIndex) {
+    feedback.textContent = '';
     list.replaceChildren();
     for (const [index, item] of draft.entries()) {
       const card = node('div', undefined, 'shortcut-card');
@@ -891,7 +1020,7 @@ function buildShortcuts() {
     if (focusIndex >= 0) list.children[focusIndex]?.querySelector('input').focus();
   }
   draw();
-  return settingsSection('Быстрые ссылки', list, feedback, actions(
+  return settingsSection('Расположение', field('Если ссылки не помещаются', layout), node('h3', 'Ссылки'), list, feedback, actions(
     button('Добавить ссылку', () => { draft.push({ title: '', url: '', icon: '' }); draw(draft.length - 1); }, { icon: 'plus' }),
     button('Сохранить ссылки', async () => {
       const items = draft.map(item => ({ icon: item.icon?.trim() || '', title: item.title.trim(), url: item.url.trim() }));
@@ -899,7 +1028,8 @@ function buildShortcuts() {
         feedback.textContent = 'Укажите название и адрес, который начинается с https:// или http://.';
         return;
       }
-      await updateData('shortcuts', () => items);
+      await navigator.locks.request('keyspace-storage', () =>
+        chrome.storage.local.set({ shortcuts: items, shortcutLayout: layout.value }));
       feedback.textContent = 'Ссылки сохранены';
     }, { type: 'accent-button' }),
   ));
@@ -982,7 +1112,7 @@ function openAppearance() {
 }
 
 function exportData() {
-  const backup = Object.fromEntries(['pins', 'notes', 'shortcuts', 'engine', 'prefs', 'sessions'].map(key => [key, data[key]]));
+  const backup = Object.fromEntries(['pins', 'notes', 'shortcuts', 'shortcutLayout', 'engine', 'prefs', 'sessions'].map(key => [key, data[key]]));
   download('KeySpace-backup.json', JSON.stringify(backup, null, 2), 'application/json');
 }
 
@@ -1004,6 +1134,7 @@ function importData() {
           return { id, title, body, ...(source ? { page: source } : {}) };
         }),
         shortcuts: backup.shortcuts,
+        shortcutLayout: backup.shortcutLayout === 'wrap' ? 'wrap' : 'scroll',
         engine: backup.engine === 'google' ? 'google' : 'yandex',
         sessions: Array.isArray(backup.sessions) ? backup.sessions.filter(item => item && typeof item.title === 'string' &&
           Array.isArray(item.urls) && item.urls.every(safeWebURL)) : [],
@@ -1092,7 +1223,7 @@ async function init() {
     const keys = Object.keys(changes).filter(key => Object.hasOwn(defaults, key));
     for (const key of keys) data[key] = changes[key].newValue ?? defaults[key];
     if (keys.includes('prefs')) applyTheme();
-    if (keys.includes('shortcuts')) renderQuick();
+    if (keys.includes('shortcuts') || keys.includes('shortcutLayout')) renderQuick();
     if (keys.some(key => ['pins', 'notes', 'sessions', 'engine'].includes(key))) render();
   });
   for (const event of [chrome.tabs.onCreated, chrome.tabs.onRemoved, chrome.tabs.onMoved, chrome.tabs.onAttached, chrome.tabs.onDetached]) {

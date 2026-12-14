@@ -649,7 +649,7 @@ html:has(.dialog[data-view="note"][open]) { overflow: hidden; }
 .dialog-section h3 { font-size: 14px; font-weight: 670; }
 .dialog-actions, .shortcut-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .dialog-actions.end { justify-content: flex-end; }
-.shortcut-list { display: grid; gap: 8px; }
+.shortcut-list { display:grid; gap:8px; max-height:44dvh; overflow:auto; padding:3px; scrollbar-width:thin }
 .shortcut-card { display: grid; gap: 6px; padding: 9px; background: var(--button); border: 1px solid var(--stroke); border-radius: 12px; }
 .shortcut-fields { display: grid; grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1.35fr); gap: 6px; }
 .shortcut-actions { justify-content: flex-end; }
@@ -825,4 +825,43 @@ html[data-theme="light"] :is(.dakir-badge img,.dakir-logo) { content:url(assets/
 @media (forced-colors:active) {
   .result-row.selected, .nav-button[aria-current="true"], .searchbox.glass:focus-within,
   .note-sheet:has(.note-text:focus-visible), .note-heading:focus-visible { outline:2px solid Highlight; outline-offset:-2px; }
+}
+
+.quick-links.wrap {
+  width:100%; flex-wrap:wrap; justify-content:center; overflow:visible;
+}
+.dialog[data-view="settings"] .dialog-content { gap:8px }
+.settings-entry {
+  display:flex; align-items:center; gap:14px; padding:14px; text-align:left;
+  color:var(--ink); background:var(--button); border:1px solid var(--stroke);
+  border-radius:14px; font-size:14px; font-weight:650;
+}
+.settings-entry:hover { background:var(--hover); border-color:var(--accent-stroke) }
+.settings-entry .icon:first-child { color:var(--accent) }
+.settings-entry .icon:last-child { margin-left:auto; color:var(--muted) }
+.settings-entry small { display:block; font-size:12px; font-weight:450; color:var(--muted); margin-top:4px }
+.dialog[data-view="session"] { width:min(660px,calc(100vw - 24px)) }
+.session-form,.session-list,.session-tab,.shortcut-card,.dialog-section,.settings-entry,.field { min-width:0 }
+.session-form .muted { font-size:13px }
+.session-list { display:grid; gap:6px; max-height:42dvh; overflow:auto; padding:4px; scrollbar-width:thin }
+.session-tab {
+  display:grid; align-items:center; gap:10px; grid-template-columns:auto minmax(0,1fr) auto;
+  padding:10px; background:var(--button); border:1px solid var(--stroke); border-radius:12px;
+}
+.session-tab > input { width:18px; height:18px; accent-color:var(--accent); cursor:pointer }
+.session-tab .field > span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.session-tab > input:not(:checked) + .field { opacity:.65 }
+.session-form .dialog-actions { align-items:center; justify-content:flex-start }
+.session-form .dialog-actions:last-child { justify-content:flex-end }
+.session-form strong { color:var(--muted); font-size:12px; margin-right:auto }
+.session-form .feedback { color:var(--danger) }
+.session-edit { display:inline-flex; align-items:center; gap:4px; color:var(--muted); padding:6px; font-size:12px; border-radius:8px; background:transparent }
+.session-edit:hover { background:var(--hover); color:var(--ink) }
+@media(max-width:500px) {
+  .session-tab { grid-template-columns:auto minmax(0,1fr) }
+  .session-tab .shortcut-actions { grid-column:2 }
+  .session-form strong { width:100% }
+  .dialog[data-view="preferences"] h2,.dialog[data-view="session"] h2 { font-size:16px }
+  .settings-entry { gap:8px; padding:11px }
+  .session-edit span:last-child { display:none }
 }
