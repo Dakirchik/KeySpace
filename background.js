@@ -136,7 +136,9 @@ function flushMarkdown(id) {
 }
 
 chrome.commands.onCommand.addListener((command, tab) => {
-  launch(command === 'notes' ? 'new-note' : command, { tabId: tab?.id }).catch(console.error);
+  const page = command === 'notes' ? notePage(tab) : null;
+  const mode = command === 'notes' ? (page ? 'page-note' : 'new-note') : command;
+  launch(mode, { tabId: tab?.id, page }).catch(console.error);
 });
 chrome.action.onClicked.addListener(tab => launch('all', { tabId: tab?.id }).catch(console.error));
 chrome.runtime.onMessage.addListener((message, sender, reply) => {

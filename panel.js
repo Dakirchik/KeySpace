@@ -436,7 +436,10 @@ function render({ reset = false } = {}) {
     actions.replaceChildren();
     actions.dataset.action = actionMode;
     if (actionMode === 'note') {
-      actions.append(button('Новая заметка', () => openNote(), { type: 'accent-button', icon: 'plus' }));
+      actions.append(button('Новая заметка', () => {
+        const page = currentPage();
+        return page ? launchPageNote(page) : openNote();
+      }, { type: 'accent-button', icon: 'plus' }));
     }
     if (actionMode === 'folder') {
       actions.append(button('Сохранить сессию', openSession, { type: 'accent-button', icon: 'plus' }));
@@ -788,6 +791,50 @@ function fileInput(accept) {
   return input;
 }
 
+function compareRelease(installed, tag) {
+  const match = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(tag);
+  if (!match) throw new Error("Invalid release");
+  const parts = installed.split(".").map(Number);
+  for (let i=0; i<3; i++) {
+    const delta = Number(match[i+1]) - parts[i];
+    if (delta) return delta;
+  }
+  return 0;
+}
+
+function packageSettings() {
+  const version = chrome.runtime.getManifest().version;
+  const status = node('p', 'Для проверки нужен интернет. Ваши заметки не отправляются.', 'muted');
+  status.setAttribute('role','status');
+  const link = node('a', 'Скачать последнюю версию');
+  link.href = 'https://github.com/Dakirchik/KeySpace/releases/latest';
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.hidden = true;
+  const check = button('Проверить обновления', async () => {
+    check.disabled = true;
+    status.textContent = 'Проверяем GitHub…';
+    try {
+      const r = await fetch('https://api.github.com/repos/Dakirchik/KeySpace/releases/latest',
+        {credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(12000)});
+      if (!r.ok) throw Error();
+      const {tag_name} = await r.json();
+      link.hidden = compareRelease(version,tag_name) <= 0;
+      status.textContent = link.hidden ? 'Установлена актуальная версия.' : 'Доступна версия ' + tag_name;
+    } catch {
+      status.textContent = 'Не удалось проверить GitHub. Проверьте подключение или откройте релизы вручную.';
+      link.hidden = false;
+    } finally { check.disabled = false; }
+  });
+  const remove = button('Удалить KeySpace…', () => confirmAction('Удалить KeySpace из Chrome?',
+    'Локальные данные расширения будут удалены. Сначала экспортируйте резервную копию. Сохранённые файлы Markdown останутся.',
+    async () => {
+      try { await chrome.management.uninstallSelf({showConfirmDialog:true}); }
+      catch { /* Chrome can reject the request when the user cancels. */ }
+    },'Продолжить'));
+  return settingsSection('KeySpace ' + version, status, link, actions(check, remove));
+}
+
 function openSettings(focusShortcuts = false) {
   const engine = selectField([['yandex', 'Яндекс'], ['google', 'Google']], data.engine);
   engine.addEventListener('change', () => attempt(() => updateData('engine', () => engine.value)));
@@ -798,6 +845,7 @@ function openSettings(focusShortcuts = false) {
     settingsSection('Заметки', node('p', folder, 'muted'),
       actions(button('Изменить папку Markdown', () => openFolderSetup(() => openSettings()), { icon: 'folder' }))),
     shortcutSection,
+    packageSettings(),
     settingsSection('Резервная копия', actions(
       button('Экспорт', exportData, { icon: 'download' }),
       button('Импорт', importData, { icon: 'upload' }),
